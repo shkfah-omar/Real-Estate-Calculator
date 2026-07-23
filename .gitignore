@@ -30,8 +30,8 @@ media/
 ml/artifacts/*.joblib
 ml/artifacts/*.pkl
 
-# EDA / generated figures
-apps/analytics/static/analytics/eda/*.png
+# Cached datasets (downloaded on demand)
+ml/data/
 
 # IDE / OS
 .idea/
