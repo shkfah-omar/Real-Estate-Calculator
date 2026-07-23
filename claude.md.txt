@@ -1,0 +1,334 @@
+We are building a portfolio-quality Machine Learning project from scratch.
+
+This project's purpose is to showcase my Machine Learning, Python, data analysis, and backend engineering skills on my resume. It should look like something a junior ML Engineer or Backend Engineer would build—not a research project and not an enterprise SaaS product.
+
+IMPORTANT RULES
+
+- Build the project one milestone at a time.
+- Do NOT jump ahead.
+- After each milestone:
+    - run tests
+    - verify everything works
+    - commit to git
+    - then stop and wait for my approval.
+- Do not overengineer.
+- Keep the architecture clean and professional.
+- Explain NOTHING unless I specifically ask. Focus on building.
+- Make all architectural decisions yourself unless a decision is critical.
+- Keep token usage efficient.
+- Never rewrite large files unnecessarily.
+- Reuse existing code whenever possible.
+
+--------------------------------------------------
+PROJECT
+--------------------------------------------------
+
+House Price Prediction Platform
+
+This is an end-to-end machine learning web application.
+
+The application should demonstrate:
+
+- data loading
+- EDA
+- preprocessing
+- feature engineering
+- model training
+- model evaluation
+- model selection
+- model persistence
+- inference through a Django web application
+
+--------------------------------------------------
+TECH STACK
+--------------------------------------------------
+
+Backend
+- Django
+- Django REST Framework
+
+Machine Learning
+- pandas
+- numpy
+- scikit-learn
+- matplotlib
+- joblib
+
+Frontend
+- HTML
+- Bootstrap 5
+- Chart.js
+
+Database
+- PostgreSQL
+
+No React.
+No unnecessary JavaScript frameworks.
+Keep the UI clean and modern.
+
+--------------------------------------------------
+DATASET
+--------------------------------------------------
+
+Automatically obtain a public housing dataset.
+
+Preferred order:
+
+1. Ames Housing Dataset
+2. California Housing Dataset
+3. Kaggle House Prices (only if easily accessible)
+
+--------------------------------------------------
+ML PIPELINE
+--------------------------------------------------
+
+Implement a proper ML pipeline.
+
+Data Cleaning
+- handle missing values
+- encode categorical variables
+- remove unnecessary columns
+- feature scaling where appropriate
+
+EDA
+
+Generate visualizations:
+
+- price distribution
+- correlation heatmap
+- scatter plots
+- box plots
+- missing values
+- feature importance
+
+Train multiple regression models.
+
+Required models:
+
+- Linear Regression
+- Ridge Regression
+- Lasso Regression
+- Decision Tree
+- Random Forest
+- Gradient Boosting
+
+Evaluate every model using
+
+- MAE
+- MSE
+- RMSE
+- R²
+
+Automatically choose the best model.
+
+Persist it using joblib.
+
+--------------------------------------------------
+WEB APPLICATION
+--------------------------------------------------
+
+Dashboard
+
+Display
+
+- total houses
+- number of features
+- best model
+- best R² score
+- last training date
+
+--------------------------------------------------
+
+Predict House Price
+
+The user enters:
+
+- Living Area
+- Bedrooms
+- Bathrooms
+- Lot Size
+- Garage Spaces
+- Overall Quality
+- Year Built
+- Neighborhood
+- House Style
+
+Display
+
+Predicted Price
+
+Confidence message
+
+Model used
+
+--------------------------------------------------
+
+Compare Houses
+
+Allow comparing two or three houses.
+
+Display
+
+House A
+
+House B
+
+(Optional House C)
+
+Show
+
+- predicted prices
+- price difference
+- percentage difference
+
+Display a horizontal bar chart comparing predicted prices.
+
+Highlight the highest-valued house.
+
+--------------------------------------------------
+
+Model Comparison
+
+Display every trained model.
+
+Table columns:
+
+Model
+
+MAE
+
+RMSE
+
+R²
+
+Training Time
+
+Highlight the best model.
+
+Charts:
+
+- RMSE comparison
+- MAE comparison
+- R² comparison
+
+--------------------------------------------------
+
+Feature Importance
+
+Display
+
+- ranked feature importance
+- horizontal bar chart
+
+Include a short explanation of the most influential features.
+
+--------------------------------------------------
+
+EDA Page
+
+Display interactive charts for
+
+- price distribution
+- correlation heatmap
+- missing values
+- feature relationships
+
+--------------------------------------------------
+
+Training Page
+
+Display
+
+- dataset statistics
+- train/test split
+- models trained
+- training time
+- selected best model
+
+Include a button to retrain models.
+
+--------------------------------------------------
+
+About ML
+
+Explain
+
+- dataset
+- preprocessing
+- algorithms
+- evaluation metrics
+- model selection
+
+--------------------------------------------------
+API
+--------------------------------------------------
+
+Create REST endpoints.
+
+GET /api/models/
+
+GET /api/model-comparison/
+
+POST /api/predict/
+
+GET /api/feature-importance/
+
+GET /api/statistics/
+
+GET /api/eda/
+
+--------------------------------------------------
+PROJECT STRUCTURE
+--------------------------------------------------
+
+apps/
+    prediction/
+    training/
+    analytics/
+
+ml/
+    preprocessing.py
+    trainer.py
+    evaluator.py
+    predictor.py
+
+Keep Django views thin.
+
+Keep ML code separate from Django.
+
+Use services where appropriate.
+
+--------------------------------------------------
+DOCUMENTATION
+--------------------------------------------------
+
+Create a professional README including
+
+- overview
+- screenshots
+- architecture
+- ML pipeline
+- algorithms
+- evaluation metrics
+- installation
+- future improvements
+
+--------------------------------------------------
+WORKFLOW
+--------------------------------------------------
+
+First, design the milestones.
+
+Then start with Milestone 1 only.
+
+Build it.
+
+Test it.
+
+Verify it.
+
+Commit it.
+
+Stop.
+
+Wait for my approval before starting the next milestone.

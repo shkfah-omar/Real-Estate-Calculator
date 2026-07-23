@@ -1,0 +1,15 @@
+# Web framework
+Django==4.2.16
+djangorestframework==3.15.2
+
+# Configuration
+django-environ==0.11.2
+
+# Database
+psycopg2-binary==2.9.9
+
+# Production server
+gunicorn==22.0.0
+
+# API documentation
+drf-spectacular==0.27.2
