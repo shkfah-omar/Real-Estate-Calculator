@@ -1,6 +1,10 @@
 from django.urls import path
 
+from .views import ModelsView, TrainView
+
 app_name = "training"
 
-# Training API routes are added in a later milestone.
-urlpatterns: list = []
+urlpatterns = [
+    path("models/", ModelsView.as_view(), name="models"),
+    path("train/", TrainView.as_view(), name="train"),
+]

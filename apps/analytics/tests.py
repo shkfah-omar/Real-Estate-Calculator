@@ -3,8 +3,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
+from apps.training.services import import_run
+from apps.training.tests import fake_metadata
 from ml import eda
 
 
@@ -36,3 +39,43 @@ class EdaGenerationTests(SimpleTestCase):
             for path in paths:
                 self.assertTrue(path.exists(), f"missing figure: {path}")
                 self.assertGreater(path.stat().st_size, 0)
+
+
+class AnalyticsApiTests(TestCase):
+    def test_endpoints_return_404_without_a_run(self):
+        for name in ["model-comparison", "feature-importance", "statistics"]:
+            response = self.client.get(reverse(f"analytics:{name}"))
+            self.assertEqual(response.status_code, 404, name)
+
+    def test_model_comparison_returns_metrics_and_chart(self):
+        import_run(fake_metadata())
+        response = self.client.get(reverse("analytics:model-comparison"))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["best_model"], "Gradient Boosting")
+        self.assertEqual(len(body["models"]), 6)
+        self.assertEqual(len(body["chart"]["labels"]), 6)
+
+    def test_feature_importance_returns_ranked_features(self):
+        import_run(fake_metadata())
+        response = self.client.get(reverse("analytics:feature-importance"))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["model"], "Gradient Boosting")
+        self.assertEqual(len(body["features"]), len(fake_metadata()["features"]))
+
+    def test_statistics_exposes_dashboard_fields(self):
+        import_run(fake_metadata())
+        response = self.client.get(reverse("analytics:statistics"))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["best_model"], "Gradient Boosting")
+        self.assertEqual(body["n_rows"], 1460)
+        self.assertIn("Neighborhood", body["categories"])
+
+    def test_eda_lists_figures_without_a_run(self):
+        response = self.client.get(reverse("analytics:eda"))
+        self.assertEqual(response.status_code, 200)
+        figures = response.json()["figures"]
+        self.assertEqual(len(figures), 6)
+        self.assertTrue(figures[0]["url"].endswith(".png"))

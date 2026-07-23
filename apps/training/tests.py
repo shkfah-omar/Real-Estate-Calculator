@@ -1,16 +1,41 @@
 import numpy as np
 import pandas as pd
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 
+from apps.training.models import ModelResult, TrainingRun
+from apps.training.services import import_run, latest_run
 from ml.data_loader import TARGET
 from ml.evaluator import evaluate
-from ml.preprocessing import FEATURES
+from ml.preprocessing import FEATURES, NUMERIC_FEATURES
 from ml.trainer import (
     build_models,
     extract_feature_importance,
     select_best,
     train_models,
 )
+
+
+def fake_metadata() -> dict:
+    """A representative metadata payload for exercising the import + API layer."""
+    results = [
+        {"name": "Gradient Boosting", "mae": 18000, "mse": 7.5e8, "rmse": 27350, "r2": 0.9025, "training_time": 0.28},
+        {"name": "Random Forest", "mae": 18600, "mse": 8.2e8, "rmse": 28600, "r2": 0.8933, "training_time": 0.24},
+        {"name": "Linear Regression", "mae": 22000, "mse": 1.3e9, "rmse": 36024, "r2": 0.8308, "training_time": 0.11},
+        {"name": "Lasso Regression", "mae": 22000, "mse": 1.3e9, "rmse": 36025, "r2": 0.8308, "training_time": 0.03},
+        {"name": "Ridge Regression", "mae": 22000, "mse": 1.3e9, "rmse": 36064, "r2": 0.8304, "training_time": 0.01},
+        {"name": "Decision Tree", "mae": 27800, "mse": 1.6e9, "rmse": 39854, "r2": 0.7929, "training_time": 0.01},
+    ]
+    return {
+        "trained_at": "2026-07-23T12:00:00+00:00",
+        "best_model": "Gradient Boosting",
+        "features": FEATURES,
+        "dataset": {"n_rows": 1460, "n_features": 9, "n_train": 1168, "n_test": 292, "test_size": 0.2},
+        "results": results,
+        "feature_importance": [{"feature": f, "importance": 1 / len(FEATURES)} for f in FEATURES],
+        "categories": {"Neighborhood": ["CollgCr", "NAmes", "OldTown"], "HouseStyle": ["1Story", "2Story"]},
+        "feature_stats": {f: {"min": 0.0, "max": 1.0, "median": 0.5} for f in NUMERIC_FEATURES},
+    }
 
 
 def _feature_frame(n: int = 80) -> pd.DataFrame:
@@ -86,3 +111,30 @@ class TrainerTests(SimpleTestCase):
         self.assertAlmostEqual(
             sum(item["importance"] for item in importance), 1.0, places=5
         )
+
+
+class ImportRunTests(TestCase):
+    def test_import_creates_run_and_flags_best_model(self):
+        run = import_run(fake_metadata())
+
+        self.assertEqual(run.n_rows, 1460)
+        self.assertEqual(run.results.count(), 6)
+        self.assertEqual(latest_run(), run)
+
+        best = ModelResult.objects.get(run=run, is_best=True)
+        self.assertEqual(best.name, "Gradient Boosting")
+        self.assertEqual(ModelResult.objects.filter(run=run, is_best=True).count(), 1)
+
+
+class ModelsApiTests(TestCase):
+    def test_returns_404_without_a_run(self):
+        response = self.client.get(reverse("training:models"))
+        self.assertEqual(response.status_code, 404)
+
+    def test_lists_models_of_latest_run(self):
+        import_run(fake_metadata())
+        response = self.client.get(reverse("training:models"))
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["best_model"], "Gradient Boosting")
+        self.assertEqual(len(body["results"]), 6)

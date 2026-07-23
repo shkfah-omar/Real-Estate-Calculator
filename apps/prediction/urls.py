@@ -1,6 +1,9 @@
 from django.urls import path
 
+from .views import PredictView
+
 app_name = "prediction"
 
-# Prediction API routes are added in a later milestone.
-urlpatterns: list = []
+urlpatterns = [
+    path("predict/", PredictView.as_view(), name="predict"),
+]

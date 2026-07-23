@@ -146,17 +146,22 @@ def _base_feature(encoded_name: str) -> str:
 def build_metadata(
     results: List[ModelResult],
     best: ModelResult,
-    n_rows: int,
+    frame: pd.DataFrame,
     n_train: int,
     n_test: int,
 ) -> dict:
-    """Assemble the JSON metadata describing a training run."""
+    """Assemble the JSON metadata describing a training run.
+
+    Includes category options and numeric feature ranges so the web layer can
+    build the prediction form (dropdowns, sensible defaults) without touching
+    the dataset at request time.
+    """
     return {
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "best_model": best.name,
         "features": FEATURES,
         "dataset": {
-            "n_rows": int(n_rows),
+            "n_rows": int(len(frame)),
             "n_features": len(FEATURES),
             "n_train": int(n_train),
             "n_test": int(n_test),
@@ -174,7 +179,30 @@ def build_metadata(
             for result in results
         ],
         "feature_importance": extract_feature_importance(best.pipeline),
+        "categories": _category_options(frame),
+        "feature_stats": _numeric_feature_stats(frame),
     }
+
+
+def _category_options(frame: pd.DataFrame) -> Dict[str, List[str]]:
+    """Sorted distinct values for each categorical feature (for form dropdowns)."""
+    return {
+        column: sorted(frame[column].dropna().astype(str).unique().tolist())
+        for column in CATEGORICAL_FEATURES
+    }
+
+
+def _numeric_feature_stats(frame: pd.DataFrame) -> Dict[str, dict]:
+    """Min/max/median for each numeric feature (for form defaults and ranges)."""
+    stats: Dict[str, dict] = {}
+    for column in NUMERIC_FEATURES:
+        values = pd.to_numeric(frame[column], errors="coerce")
+        stats[column] = {
+            "min": float(values.min()),
+            "max": float(values.max()),
+            "median": float(values.median()),
+        }
+    return stats
 
 
 def run_training(refresh: bool = False) -> dict:
@@ -186,7 +214,7 @@ def run_training(refresh: bool = False) -> dict:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(best.pipeline, MODEL_PATH)
 
-    metadata = build_metadata(results, best, len(frame), n_train, n_test)
+    metadata = build_metadata(results, best, frame, n_train, n_test)
     METADATA_PATH.write_text(json.dumps(metadata, indent=2))
     return metadata
 
