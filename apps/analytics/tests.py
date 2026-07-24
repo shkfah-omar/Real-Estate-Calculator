@@ -79,3 +79,22 @@ class AnalyticsApiTests(TestCase):
         figures = response.json()["figures"]
         self.assertEqual(len(figures), 6)
         self.assertTrue(figures[0]["url"].endswith(".png"))
+
+
+class PageRenderTests(TestCase):
+    PAGES = [
+        "dashboard", "predict-page", "compare-page", "model-comparison-page",
+        "feature-importance-page", "eda-page", "training-page", "about-page",
+    ]
+
+    def test_all_pages_render_without_a_run(self):
+        for name in self.PAGES:
+            response = self.client.get(reverse(name))
+            self.assertEqual(response.status_code, 200, name)
+
+    def test_dashboard_shows_stats_with_a_run(self):
+        import_run(fake_metadata())
+        response = self.client.get(reverse("dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Gradient Boosting")
+        self.assertContains(response, "1,460")

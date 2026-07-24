@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Compare houses · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">Compare houses</div>
+<div class="page-sub">Estimate and compare two or three houses side by side</div>
+
+{% if not has_model %}
+<div class="alert alert-warning">No trained model available. Train one from the Training page first.</div>
+{% else %}
+<form id="compare-form">
+<div class="row g-3">
+  {% for h in houses %}
+  <div class="col-lg-4 house-col" data-house="{{ h }}" {% if h == 'C' %}id="house-C" style="display:none"{% endif %}>
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="card-title mb-0">House {{ h }}</div>
+        {% if h == 'C' %}<button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleC(false)">Remove</button>{% endif %}
+      </div>
+      {% for f in numeric_fields %}
+      <div class="mb-2">
+        <label class="form-label small mb-1">{{ f.label }}</label>
+        <input class="form-control form-control-sm" type="number" data-field="{{ f.id }}"
+               value="{{ f.value }}" step="{{ f.step }}"
+               {% if f.min is not None %}min="{{ f.min }}"{% endif %}
+               {% if f.max is not None %}max="{{ f.max }}"{% endif %}>
+      </div>
+      {% endfor %}
+      {% for f in categorical_fields %}
+      <div class="mb-2">
+        <label class="form-label small mb-1">{{ f.label }}</label>
+        <select class="form-select form-select-sm" data-field="{{ f.id }}">
+          {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+<div class="mt-3">
+  <button class="btn btn-primary" type="submit"><i class="bi bi-bar-chart-steps"></i> Compare</button>
+  <button class="btn btn-outline-secondary" type="button" id="addC" onclick="toggleC(true)">+ Add House C</button>
+</div>
+</form>
+
+<div id="compare-results" class="mt-4 d-none">
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="card"><div class="card-body">
+        <div class="card-title mb-3">Predicted prices</div>
+        <canvas id="compareChart" height="160"></canvas>
+      </div></div>
+    </div>
+    <div class="col-lg-5">
+      <div class="card"><div class="card-body">
+        <div class="card-title mb-3">Comparison</div>
+        <div class="table-responsive"><table class="table align-middle mb-0" id="compare-table"></table></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if has_model %}
+<script>
+const numericIds = [{% for f in numeric_fields %}"{{ f.id }}",{% endfor %}];
+let compareChart = null;
+
+function toggleC(show) {
+  document.getElementById('house-C').style.display = show ? '' : 'none';
+  document.getElementById('addC').style.display = show ? 'none' : '';
+}
+
+function readHouse(col) {
+  const payload = {};
+  col.querySelectorAll('[data-field]').forEach(el => {
+    const key = el.dataset.field;
+    payload[key] = numericIds.includes(key) ? parseFloat(el.value) : el.value;
+  });
+  return payload;
+}
+
+async function predict(payload) {
+  const res = await fetch('/api/predict/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error('bad request');
+  return (await res.json()).predicted_price;
+}
+
+document.getElementById('compare-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cols = [...document.querySelectorAll('.house-col')].filter(c => c.offsetParent !== null);
+  const houses = [];
+  for (const col of cols) {
+    const price = await predict(readHouse(col));
+    houses.push({ name: 'House ' + col.dataset.house, price: Math.round(price) });
+  }
+
+  const maxPrice = Math.max(...houses.map(h => h.price));
+  const colors = houses.map(h => h.price === maxPrice ? '#2563eb' : '#94a3b8');
+
+  if (compareChart) compareChart.destroy();
+  compareChart = new Chart(document.getElementById('compareChart'), {
+    type: 'bar',
+    data: { labels: houses.map(h => h.name), datasets: [{ data: houses.map(h => h.price), backgroundColor: colors }] },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } },
+      scales: { x: { ticks: { callback: v => '$' + v.toLocaleString() } } } }
+  });
+
+  const rows = houses.map(h => {
+    const diff = h.price - maxPrice;
+    const pct = maxPrice ? (diff / maxPrice * 100) : 0;
+    const best = h.price === maxPrice;
+    return `<tr class="${best ? 'best-row' : ''}">
+      <td>${h.name} ${best ? '<span class="badge badge-best ms-1">Highest</span>' : ''}</td>
+      <td class="text-end">$${h.price.toLocaleString()}</td>
+      <td class="text-end ${diff < 0 ? 'text-danger' : ''}">${diff === 0 ? '—' : '$' + diff.toLocaleString() + ' (' + pct.toFixed(1) + '%)'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('compare-table').innerHTML =
+    '<thead><tr><th>House</th><th class="text-end">Price</th><th class="text-end">vs highest</th></tr></thead><tbody>' + rows + '</tbody>';
+
+  document.getElementById('compare-results').classList.remove('d-none');
+});
+</script>
+{% endif %}
+{% endblock %}

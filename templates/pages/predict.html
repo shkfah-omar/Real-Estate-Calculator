@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Predict price · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">Predict house price</div>
+<div class="page-sub">Enter the house details to estimate its sale price</div>
+
+{% if not has_model %}
+<div class="alert alert-warning">No trained model available. Train one from the Training page first.</div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <form id="predict-form" class="row g-3">
+        {% for f in numeric_fields %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ f.id }}">{{ f.label }}</label>
+          <input class="form-control" type="number" id="{{ f.id }}" name="{{ f.id }}"
+                 value="{{ f.value }}" step="{{ f.step }}"
+                 {% if f.min is not None %}min="{{ f.min }}"{% endif %}
+                 {% if f.max is not None %}max="{{ f.max }}"{% endif %} required>
+        </div>
+        {% endfor %}
+        {% for f in categorical_fields %}
+        <div class="col-md-6">
+          <label class="form-label" for="{{ f.id }}">{{ f.label }}</label>
+          <select class="form-select" id="{{ f.id }}" name="{{ f.id }}" required>
+            {% for opt in f.options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endfor %}
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit"><i class="bi bi-calculator"></i> Predict price</button>
+        </div>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body d-flex flex-column justify-content-center" id="result-panel">
+      <div class="text-center text-muted" id="result-empty">
+        <i class="bi bi-house-add fs-1"></i>
+        <p class="mt-2 mb-0">Your predicted price will appear here.</p>
+      </div>
+      <div id="result-content" class="d-none">
+        <div class="text-muted small">Predicted price</div>
+        <div class="result-price" id="result-price">—</div>
+        <div class="text-muted small mt-3">Confidence</div>
+        <div id="result-confidence"></div>
+        <div class="text-muted small mt-3">Model used</div>
+        <div><span class="badge badge-best" id="result-model">—</span></div>
+      </div>
+      <div id="result-error" class="alert alert-danger d-none mt-2"></div>
+    </div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if has_model %}
+<script>
+const numericIds = [{% for f in numeric_fields %}"{{ f.id }}",{% endfor %}];
+const catIds = [{% for f in categorical_fields %}"{{ f.id }}",{% endfor %}];
+
+document.getElementById('predict-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {};
+  numericIds.forEach(id => payload[id] = parseFloat(document.getElementById(id).value));
+  catIds.forEach(id => payload[id] = document.getElementById(id).value);
+
+  const errBox = document.getElementById('result-error');
+  errBox.classList.add('d-none');
+  try {
+    const res = await fetch('/api/predict/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errBox.textContent = 'Please check your inputs and try again.';
+      errBox.classList.remove('d-none');
+      return;
+    }
+    document.getElementById('result-empty').classList.add('d-none');
+    document.getElementById('result-content').classList.remove('d-none');
+    document.getElementById('result-price').textContent =
+      '$' + Math.round(data.predicted_price).toLocaleString();
+    document.getElementById('result-model').textContent = data.model_used;
+    const c = data.confidence;
+    document.getElementById('result-confidence').innerHTML =
+      '<div>Range: $' + Math.round(c.lower).toLocaleString() +
+      ' – $' + Math.round(c.upper).toLocaleString() + '</div>' +
+      '<div class="small text-muted mt-1">' + c.message + '</div>';
+  } catch (err) {
+    errBox.textContent = 'Something went wrong. Is the server running?';
+    errBox.classList.remove('d-none');
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

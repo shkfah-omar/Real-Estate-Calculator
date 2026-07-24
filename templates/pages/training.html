@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Training · HousePredict{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <div class="page-title">Training</div>
+    <div class="page-sub">Dataset, split, and model training details</div>
+  </div>
+  <button class="btn btn-primary" id="retrain-btn"><i class="bi bi-arrow-repeat"></i> Retrain models</button>
+</div>
+
+{% if not run %}
+<div class="alert alert-warning">No training run recorded yet. Click “Retrain models” to train on the dataset.</div>
+{% else %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="label">Dataset rows</div><div class="value">{{ run.n_rows|intcomma }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="label">Features</div><div class="value">{{ run.n_features }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="label">Train / test split</div><div class="value sm">{{ run.n_train|intcomma }} / {{ run.n_test|intcomma }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card"><div class="label">Best model</div><div class="value sm">{{ run.best_model }}</div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="card-title mb-3">Models trained ({{ run.trained_at|date:"M j, Y H:i" }})</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Model</th><th class="text-end">RMSE</th><th class="text-end">R²</th><th class="text-end">Training time</th></tr></thead>
+      <tbody>
+        {% for m in results %}
+        <tr class="{% if m.is_best %}best-row{% endif %}">
+          <td>{{ m.name }} {% if m.is_best %}<span class="badge badge-best ms-1">Best</span>{% endif %}</td>
+          <td class="text-end">${{ m.rmse|floatformat:0|intcomma }}</td>
+          <td class="text-end">{{ m.r2|floatformat:4 }}</td>
+          <td class="text-end">{{ m.training_time|floatformat:2 }}s</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('retrain-btn').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Training…';
+  try {
+    const res = await fetch('/api/train/', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+    if (!res.ok) throw new Error();
+    window.location.reload();
+  } catch (err) {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Retrain models';
+    alert('Training failed. Check the server logs.');
+  }
+});
+</script>
+{% endblock %}

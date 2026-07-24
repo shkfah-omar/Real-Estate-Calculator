@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}EDA · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">Exploratory data analysis</div>
+<div class="page-sub">Generated from the Ames Housing dataset</div>
+
+<div class="row g-4">
+  {% for fig in figures %}
+  <div class="col-lg-6">
+    <div class="card eda-figure h-100"><div class="card-body">
+      <div class="card-title mb-3">{{ fig.title }}</div>
+      <img src="{{ fig.url }}" alt="{{ fig.title }}" loading="lazy">
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

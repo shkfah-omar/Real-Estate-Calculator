@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}House Price Prediction Platform{% endblock %}</title>
+  <link href="{% static 'vendor/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><i class="bi bi-house-heart-fill"></i><span>HousePredict</span></div>
+    <nav class="nav flex-column">
+      <a class="nav-link {% if active == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+      <a class="nav-link {% if active == 'predict' %}active{% endif %}" href="{% url 'predict-page' %}"><i class="bi bi-calculator"></i>Predict price</a>
+      <a class="nav-link {% if active == 'compare' %}active{% endif %}" href="{% url 'compare-page' %}"><i class="bi bi-bar-chart-steps"></i>Compare houses</a>
+      <a class="nav-link {% if active == 'models' %}active{% endif %}" href="{% url 'model-comparison-page' %}"><i class="bi bi-bar-chart"></i>Model comparison</a>
+      <a class="nav-link {% if active == 'importance' %}active{% endif %}" href="{% url 'feature-importance-page' %}"><i class="bi bi-list-ol"></i>Feature importance</a>
+      <a class="nav-link {% if active == 'eda' %}active{% endif %}" href="{% url 'eda-page' %}"><i class="bi bi-graph-up"></i>EDA</a>
+      <a class="nav-link {% if active == 'training' %}active{% endif %}" href="{% url 'training-page' %}"><i class="bi bi-arrow-repeat"></i>Training</a>
+      <a class="nav-link {% if active == 'about' %}active{% endif %}" href="{% url 'about-page' %}"><i class="bi bi-book"></i>About ML</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <button class="btn btn-sm btn-outline-secondary d-md-none mb-3" onclick="document.getElementById('sidebar').classList.toggle('show')">
+      <i class="bi bi-list"></i> Menu
+    </button>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

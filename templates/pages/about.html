@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}About ML · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">About the machine learning</div>
+<div class="page-sub">How this platform predicts house prices</div>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-2"><i class="bi bi-database"></i> Dataset</div>
+    <p class="small mb-0">The <strong>Ames Housing</strong> dataset (1,460 homes sold in Ames, Iowa)
+    describes each sale with dozens of features. The platform models a curated set of nine that
+    buyers reason about directly: overall quality, living area, bathrooms, bedrooms, garage
+    capacity, lot size, year built, neighborhood, and house style.</p>
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-2"><i class="bi bi-funnel"></i> Preprocessing</div>
+    <ul class="small mb-0">
+      <li>Feature engineering: full, half, and basement bathrooms combined into one <code>TotalBath</code>.</li>
+      <li>Numeric features: median imputation, then standardisation.</li>
+      <li>Categorical features: most-frequent imputation, then one-hot encoding.</li>
+      <li>Preprocessing is fit on the training split only — no data leakage.</li>
+    </ul>
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-2"><i class="bi bi-diagram-2"></i> Algorithms</div>
+    <p class="small mb-0">Six regression models are trained and compared: Linear, Ridge, and Lasso
+    regression, a Decision Tree, a Random Forest, and Gradient Boosting. Each is wrapped with the
+    preprocessing steps in a single pipeline so training and inference stay identical.</p>
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-2"><i class="bi bi-rulers"></i> Evaluation metrics</div>
+    <ul class="small mb-0">
+      <li><strong>MAE</strong> — average absolute error in dollars.</li>
+      <li><strong>MSE / RMSE</strong> — penalise larger errors more; RMSE is in dollars.</li>
+      <li><strong>R²</strong> — share of price variation the model explains (1.0 is perfect).</li>
+    </ul>
+  </div></div></div>
+
+  <div class="col-12"><div class="card"><div class="card-body">
+    <div class="card-title mb-2"><i class="bi bi-trophy"></i> Model selection</div>
+    <p class="small mb-0">After training, every model is scored on a held-out 20% test set. The model
+    with the highest R² is selected automatically, persisted with <code>joblib</code>, and served for
+    predictions. Retraining from the Training page repeats this process and swaps in the new winner.</p>
+  </div></div></div>
+</div>
+{% endblock %}

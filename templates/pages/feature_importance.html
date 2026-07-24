@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Feature importance · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">Feature importance</div>
+<div class="page-sub">How much each feature drives the {{ importance.model }} model</div>
+
+{% if not importance %}
+<div class="alert alert-warning">No trained model available. Train one from the Training page first.</div>
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <div class="card-title mb-3">Ranked importance</div>
+      <canvas id="fiChart" height="200"></canvas>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <div class="card-title mb-2">What this means</div>
+      <p class="text-muted small mb-3">
+        Importances are aggregated back to the original nine features and
+        normalised to sum to 100%. Higher means the model relies on that
+        feature more when predicting price.
+      </p>
+      <ol class="mb-0 small">
+        {% for f in importance.features %}
+        <li class="mb-1"><strong>{{ f.feature }}</strong> — {{ f.importance|floatformat:3 }}</li>
+        {% endfor %}
+      </ol>
+    </div></div>
+  </div>
+</div>
+{{ importance.features|json_script:"fi-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if importance %}
+<script>
+const feats = JSON.parse(document.getElementById('fi-data').textContent);
+new Chart(document.getElementById('fiChart'), {
+  type: 'bar',
+  data: {
+    labels: feats.map(f => f.feature),
+    datasets: [{ data: feats.map(f => +(f.importance * 100).toFixed(1)), backgroundColor: '#2563eb' }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.parsed.x + '%' } } },
+    scales: { x: { ticks: { callback: v => v + '%' } } }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

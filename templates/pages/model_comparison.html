@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Model comparison · HousePredict{% endblock %}
+
+{% block content %}
+<div class="page-title">Model comparison</div>
+<div class="page-sub">Every trained model evaluated on the held-out test set</div>
+
+{% if not comparison %}
+<div class="alert alert-warning">No trained model available. Train one from the Training page first.</div>
+{% else %}
+<div class="card mb-4"><div class="card-body">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr>
+        <th>Model</th><th class="text-end">MAE</th><th class="text-end">RMSE</th>
+        <th class="text-end">R²</th><th class="text-end">Training time</th>
+      </tr></thead>
+      <tbody>
+        {% for m in comparison.models %}
+        <tr class="{% if m.is_best %}best-row{% endif %}">
+          <td>{{ m.name }} {% if m.is_best %}<span class="badge badge-best ms-1">Best</span>{% endif %}</td>
+          <td class="text-end">${{ m.mae|floatformat:0|intcomma }}</td>
+          <td class="text-end">${{ m.rmse|floatformat:0|intcomma }}</td>
+          <td class="text-end">{{ m.r2|floatformat:4 }}</td>
+          <td class="text-end">{{ m.training_time|floatformat:2 }}s</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+
+<div class="row g-4">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-3">R² (higher is better)</div><canvas id="r2Chart"></canvas>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-3">RMSE (lower is better)</div><canvas id="rmseChart"></canvas>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="card-title mb-3">MAE (lower is better)</div><canvas id="maeChart"></canvas>
+  </div></div></div>
+</div>
+{{ comparison.chart|json_script:"chart-data" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if comparison %}
+<script>
+const d = JSON.parse(document.getElementById('chart-data').textContent);
+function barChart(id, label, values, color, isMoney) {
+  new Chart(document.getElementById(id), {
+    type: 'bar',
+    data: { labels: d.labels, datasets: [{ label, data: values, backgroundColor: color }] },
+    options: {
+      indexAxis: 'y',
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { callback: v => isMoney ? '$' + Math.round(v).toLocaleString() : v } } }
+    }
+  });
+}
+barChart('r2Chart', 'R²', d.r2, '#2563eb', false);
+barChart('rmseChart', 'RMSE', d.rmse, '#f97316', true);
+barChart('maeChart', 'MAE', d.mae, '#14b8a6', true);
+</script>
+{% endif %}
+{% endblock %}
