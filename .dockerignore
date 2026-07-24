@@ -1,0 +1,30 @@
+# Virtual environments
+venv/
+.venv/
+
+# Secrets & local database
+.env
+db.sqlite3
+db.sqlite3-journal
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Version control
+.git/
+.gitignore
+
+# Regenerated at build/runtime
+ml/data/
+ml/artifacts/*.joblib
+ml/artifacts/*.json
+staticfiles/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
